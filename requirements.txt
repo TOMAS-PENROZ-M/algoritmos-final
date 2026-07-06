@@ -1,0 +1,5 @@
+# Dependencias para el Algoritmo Genético del Laberinto
+# Nota: Se utiliza pygame-ce debido a compatibilidades de compilación en sistemas Windows y versiones recientes de Python.
+
+pygame-ce>=2.5.0
+matplotlib>=3.5.0
