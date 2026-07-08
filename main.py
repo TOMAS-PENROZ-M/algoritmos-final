@@ -1,17 +1,10 @@
-# -*- coding: utf-8 -*-
-"""
-Módulo main.py
-Punto de entrada principal para ejecutar el algoritmo genético para resolver laberintos.
-Soporta argumentos por línea de comandos, paralelización, cálculo de aceleración,
-y generación de reportes con gráficas.
-"""
-
+import os
+os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "1"
 import argparse
 import sys
 import time
 import random
 from typing import Dict, Any
-
 from laberinto import Laberinto
 from genetico import Poblacion
 from reportes import graficar_evolucion, imprimir_mejores_unicos
@@ -25,16 +18,9 @@ def ejecutar_algoritmo_genetico(
     prob_mutacion: float,
     presion_selectiva: float,
     seed: int,
-    usar_paralelo: bool = False,
-    visualizar: bool = False,
-    fps: int = 10
+    usar_paralelo: bool = False
 ) -> Dict[str, Any]:
-    """
-    Ejecuta el ciclo de vida completo del algoritmo genético.
-    Retorna los resultados, historial de fitness, historial de proporción de soluciones válidas
-    y todos los cromosomas únicos evaluados durante la ejecución.
-    """
-    # Establecer semilla para reproducibilidad en este hilo/proceso
+
     random.seed(seed)
     
     start_time = time.time()
@@ -49,10 +35,7 @@ def ejecutar_algoritmo_genetico(
         executor = ProcessPoolExecutor()
         
     try:
-        # Evaluar la población inicial
         poblacion.evaluar_todos(executor=executor)
-        
-        # El mejor global es el mejor de la población inicial ordenada
         mejor_global = poblacion.individuos[0]
         
         # Historial de mejor fitness y proporción de válidos
@@ -60,19 +43,13 @@ def ejecutar_algoritmo_genetico(
         prop_v_inicial = sum(1 for ind in poblacion.individuos if ind.resultado["es_valido"]) / tamano_poblacion
         historial_prop_validas = [prop_v_inicial]
         
-        # Configurar visualizador
-        visualizador = None
-        if visualizar:
-            visualizador = VisualizadorLaberinto(laberinto, fps=fps)
-            
+        # Historial de poblaciones para la simulación (Diccionario para optimizar RAM)
+        historial_poblaciones = {0: poblacion}
+        
         # Registro acumulado de cromosomas únicos evaluados
         cromosomas_evaluados = {}
         for ind in poblacion.individuos:
             cromosomas_evaluados[tuple(ind.cromosoma)] = ind.resultado
-            
-        # Animación de la generación 0 si corresponde
-        if visualizador:
-            visualizador.animar_generacion(poblacion, 0, mejor_global.resultado["funcion_objetivo_total"])
             
         # Ciclo evolutivo por total_generaciones generaciones
         for gen in range(1, total_generaciones + 1):
@@ -99,13 +76,11 @@ def ejecutar_algoritmo_genetico(
             prop_v = sum(1 for ind in poblacion.individuos if ind.resultado["es_valido"]) / tamano_poblacion
             historial_prop_validas.append(prop_v)
             
-            # Animar la generación actual
-            if visualizador:
-                visualizador.animar_generacion(poblacion, gen, mejor_global.resultado["funcion_objetivo_total"])
-                
-        if visualizador:
-            print("Visualización finalizada. Cierra la ventana de Pygame para continuar...")
-            visualizador.mantener_abierto()
+            # Guardar en el historial de poblaciones SOLO si es un hito
+            if prop_v > 0 and historial_prop_validas[-2] == 0:
+                historial_poblaciones[gen] = poblacion
+            elif gen == total_generaciones:
+                historial_poblaciones[gen] = poblacion
             
     finally:
         if executor is not None:
@@ -118,7 +93,8 @@ def ejecutar_algoritmo_genetico(
         "mejor_global": mejor_global,
         "historial_mejor_objetivo": historial_mejor_objetivo,
         "historial_prop_validas": historial_prop_validas,
-        "cromosomas_evaluados": cromosomas_evaluados
+        "cromosomas_evaluados": cromosomas_evaluados,
+        "historial_poblaciones": historial_poblaciones
     }
 
 
@@ -135,7 +111,7 @@ def main():
     parser.add_argument(
         "--longitud_cromosoma",
         type=int,
-        default=25,
+        default=50,
         help="Longitud del cromosoma / número de acciones (por defecto: 25)."
     )
     parser.add_argument(
@@ -182,7 +158,6 @@ def main():
     
     args = parser.parse_args()
     
-    # Validaciones obligatorias de la rúbrica
     if args.tamano_poblacion < 3 or args.tamano_poblacion % 2 == 0:
         print(f"Error: El tamaño de población ({args.tamano_poblacion}) debe ser impar y >= 3.", file=sys.stderr)
         sys.exit(1)
@@ -247,9 +222,7 @@ def main():
         prob_mutacion=args.prob_mutacion,
         presion_selectiva=args.presion_selectiva,
         seed=args.seed,
-        usar_paralelo=True,
-        visualizar=args.visualizar,
-        fps=args.fps
+        usar_paralelo=True
     )
     tiempo_acelerado = res_para["tiempo"]
     print(f"  -> Tiempo Acelerado:  {tiempo_acelerado:.4f} segundos.")
@@ -283,8 +256,34 @@ def main():
     
     # Imprimir en consola el conjunto de mejores cromosomas únicos
     imprimir_mejores_unicos(mejores_unicos)
+    
+    # -------------------------------------------------------------
+    # Visualización / Simulación Interactiva
+    # -------------------------------------------------------------
+    if args.visualizar:
+        print("\n[Simulación] Iniciando modo presentación interactiva con Pygame...")
+        visualizador = VisualizadorLaberinto(laberinto, fps=args.fps)
+        historial_poblaciones = res_para["historial_poblaciones"]
+        
+        # Identificar Hitos compatibles con el diccionario historial_poblaciones
+        hito_1 = 0
+        hito_2 = next((g for g, prop in enumerate(historial_prop_validas) if prop > 0), None)
+        hito_3 = args.total_generaciones
+        
+        hitos = [{"nombre": "HITO 1: Caos (Gen 0)", "gen": hito_1}]
+        
+        if hito_2 is not None and hito_2 != hito_1:
+            hitos.append({"nombre": f"HITO 2: Descubrimiento (Gen {hito_2})", "gen": hito_2})
+            
+        if hito_3 != hito_1 and hito_3 != hito_2:
+            hitos.append({"nombre": f"HITO 3: Evolución Final (Gen {hito_3})", "gen": hito_3})
+        elif hito_3 == hito_2 and hito_2 is not None:
+            hitos[-1]["nombre"] = f"HITO 2/3: Descubrimiento y Evolución Final (Gen {hito_3})"
+            
+        hitos.append({"nombre": f"HITO 4: Recorrido Limpio del Campeón (Gen {hito_3})", "gen": hito_3, "solo_campeon": True})
+            
+        visualizador.iniciar_presentacion(historial_poblaciones, historial_mejor_objetivo, hitos)
 
 
 if __name__ == "__main__":
-    # Importante para prevenir recurrencia infinita de procesos hijos en Windows
     main()

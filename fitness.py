@@ -28,16 +28,11 @@ def calcular_penalidad_bloque_giros(bloque_giros: int) -> int:
         return 120 * (bloque_giros - 3)
 
 def evaluar_cronograma(cromosoma: List[str], laberinto) -> Dict[str, Any]:
-    """
-    Evalúa un cromosoma ejecutándolo con un Agente en el laberinto.
-    Calcula todas las métricas de la función objetivo, prioridad de factibilidad, etc.
-    Retorna un diccionario con todas las métricas calculadas.
-    """
     longitud_cromosoma = len(cromosoma)
     agente = Agente(laberinto.inicio)
     trayectoria_auditoria = agente.ejecutar_cromosoma(cromosoma, laberinto)
     trayectoria_matriz = agente.trayectoria_matriz
-    
+
     posicion_meta = laberinto.meta
     
     # 1. Distancia de Manhattan final
@@ -84,7 +79,7 @@ def evaluar_cronograma(cromosoma: List[str], laberinto) -> Dict[str, Any]:
                 cantidad_pausas_intermedias += 1
     penalidad_pausas = 10 * cantidad_pausas_intermedias
     
-    # Penalización por choques (30 pts cada choque)
+    # Penalización por choques
     penalidad_choques = 30 * agente.choques
     
     # Penalización por bloques de giros en la misma celda
@@ -161,9 +156,6 @@ def evaluar_cronograma(cromosoma: List[str], laberinto) -> Dict[str, Any]:
     }
 
 def obtener_clave_ordenamiento(resultado_evaluacion: Dict[str, Any]) -> Tuple[int, float, int, int]:
-    """
-    Retorna la tupla de prioridad para el ordenamiento lexicográfico estricto.
-    """
     return (
         resultado_evaluacion["prioridad_factibilidad"],
         resultado_evaluacion["funcion_objetivo_total"],

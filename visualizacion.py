@@ -68,8 +68,6 @@ class VisualizadorLaberinto:
                         self.screen.blit(s, (x, y))
 
     def _obtener_rotacion(self, direccion):
-        # Asumimos que la imagen del Robot.png mira al Sur por defecto (como el agente inicial)
-        # rotate rota en sentido antihorario
         rotaciones = {
             "S": 0,
             "E": 90,
@@ -78,49 +76,82 @@ class VisualizadorLaberinto:
         }
         return rotaciones.get(direccion, 0)
 
-    def animar_generacion(self, poblacion, generacion, mejor_funcion_objetivo):
-        """
-        Anima la ejecución de todos los individuos de la población a la vez.
-        """
-        longitud_cromosoma = poblacion.longitud_cromosoma 
+    def iniciar_presentacion(self, historial_poblaciones, historial_mejor_objetivo, hitos):
+        if not hitos:
+            return
+
+        indice_hito_actual = 0
+        pausado = False
+        t_frame = 0
+        corriendo = True
+        font_pequena = pygame.font.SysFont(None, 24)
         
-        # Procesar eventos para evitar que la ventana se congele
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                self.cerrar()
-
-        # Dibujamos en orden inverso para que el mejor se dibuje último (encima)
-        individuos_ordenados = sorted(poblacion.individuos, key=lambda ind: ind.resultado["funcion_objetivo_total"], reverse=True)
-        mejor_ind = individuos_ordenados[-1] if individuos_ordenados else None
-
-        for t in range(longitud_cromosoma + 1):
+        while corriendo:
+            hito_actual = hitos[indice_hito_actual]
+            gen = hito_actual["gen"]
+            nombre_hito = hito_actual["nombre"]
+            solo_campeon = hito_actual.get("solo_campeon", False)
+            
+            # Recuperar la población desde el diccionario de hitos clave
+            poblacion = historial_poblaciones.get(gen)
+            if not poblacion:
+                print(f"Error: La generación {gen} no está en el historial.")
+                break
+                
+            mejor_objetivo = historial_mejor_objetivo[gen]
+            longitud_cromosoma = poblacion.longitud_cromosoma
+            
+            # 1. Manejo de Eventos
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
-                    self.cerrar()
+                    corriendo = False
+                elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_SPACE:
+                        pausado = not pausado
+                    elif event.key == pygame.K_RIGHT:
+                        indice_hito_actual = min(len(hitos) - 1, indice_hito_actual + 1)
+                        t_frame = 0
+                    elif event.key == pygame.K_LEFT:
+                        indice_hito_actual = max(0, indice_hito_actual - 1)
+                        t_frame = 0
+                    elif event.key == pygame.K_UP:
+                        self.fps = min(60, self.fps + 5)
+                    elif event.key == pygame.K_DOWN:
+                        self.fps = max(5, self.fps - 5)
+                    elif event.key == pygame.K_r:
+                        t_frame = 0
+                    elif event.key == pygame.K_ESCAPE:
+                        corriendo = False
 
+            if not corriendo:
+                break
+                
+            # 2. Renderizado de Gráficos
             self.screen.fill((0, 0, 0))
             self._dibujar_laberinto()
             
+            individuos_ordenados = sorted(poblacion.individuos, key=lambda ind: ind.resultado["funcion_objetivo_total"], reverse=True)
+            mejor_ind = individuos_ordenados[-1] if individuos_ordenados else None
+            
             for ind in individuos_ordenados:
+                if solo_campeon and ind != mejor_ind:
+                    continue
+                    
                 trayectoria = ind.resultado.get("trayectoria_matriz", [])
                 direcciones = ind.resultado.get("direcciones_visitadas", [])
                 
                 if not trayectoria:
                     continue
                     
-                if t < len(trayectoria):
-                    fila, col = trayectoria[t]
-                    direccion = direcciones[t] if t < len(direcciones) else "S"
-                else:
-                    fila, col = trayectoria[-1]
-                    direccion = direcciones[-1] if direcciones else "S"
+                t_idx = min(t_frame, len(trayectoria) - 1)
+                fila, col = trayectoria[t_idx]
+                direccion = direcciones[t_idx] if t_idx < len(direcciones) else "S"
                 
                 x = col * self.cell_size
                 y = fila * self.cell_size
                 
                 img_rotada = pygame.transform.rotate(self.img_robot, self._obtener_rotacion(direccion))
                 
-                # Si no es el mejor, podemos darle un poco de transparencia para no sobrecargar
                 if ind != mejor_ind:
                     img_rotada.set_alpha(150)
                 else:
@@ -129,36 +160,43 @@ class VisualizadorLaberinto:
                 rect = img_rotada.get_rect(center=(x + self.cell_size//2, y + self.cell_size//2))
                 self.screen.blit(img_rotada, rect.topleft)
 
-            # Overlay de texto
-            texto_gen = self.font.render(f"Generacion: {generacion}", True, (255, 255, 255))
-            texto_fit = self.font.render(f"Mejor Objetivo: {mejor_funcion_objetivo}", True, (255, 255, 255))
+            # 3. Interfaz de Texto (Overlay)
+            overlay = pygame.Surface((self.width, 100), pygame.SRCALPHA)
+            overlay.fill((0, 0, 0, 200))
+            self.screen.blit(overlay, (0, 0))
             
-            # Fondo oscuro semitransparente para el texto
-            overlay = pygame.Surface((200, 70), pygame.SRCALPHA)
-            overlay.fill((0, 0, 0, 150))
-            self.screen.blit(overlay, (5, 5))
+            texto_hito = self.font.render(nombre_hito, True, (255, 255, 0))
+            texto_obj = self.font.render(f"Mejor Objetivo Global: {mejor_objetivo}", True, (255, 255, 255))
             
-            self.screen.blit(texto_gen, (15, 15))
-            self.screen.blit(texto_fit, (15, 45))
+            estado = f"Velocidad: {self.fps} FPS"
+            if pausado:
+                estado += " [EN PAUSA]"
+                texto_estado = self.font.render(estado, True, (255, 100, 100))
+            else:
+                texto_estado = self.font.render(estado, True, (100, 255, 100))
+                
+            self.screen.blit(texto_hito, (15, 10))
+            self.screen.blit(texto_obj, (15, 40))
+            self.screen.blit(texto_estado, (15, 70))
+            
+            # Barra inferior de controles
+            controles = "ESPACIO: Pausa | IZQ/DER: Cambiar Hito | ARRIBA/ABAJO: FPS | R: Repetir | ESC: Salir"
+            texto_ctrl = font_pequena.render(controles, True, (200, 200, 200))
+            
+            overlay_ctrl = pygame.Surface((self.width, 30), pygame.SRCALPHA)
+            overlay_ctrl.fill((0, 0, 0, 220))
+            self.screen.blit(overlay_ctrl, (0, self.height - 30))
+            self.screen.blit(texto_ctrl, (10, self.height - 25))
 
             pygame.display.flip()
+            
+            # 4. Lógica de avance de tiempo
+            if not pausado and t_frame < longitud_cromosoma:
+                t_frame += 1
+                
             self.clock.tick(self.fps)
-
-    def mantener_abierto(self):
-        """Mantiene la ventana abierta al finalizar hasta que el usuario la cierre."""
-        texto = self.font.render("Evolucion Terminada. Cierra la ventana para salir.", True, (255, 255, 255))
-        overlay = pygame.Surface((self.width, 50), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 200))
-        
-        while True:
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    self.cerrar()
             
-            self.screen.blit(overlay, (0, self.height - 50))
-            self.screen.blit(texto, (20, self.height - 35))
-            pygame.display.flip()
-            self.clock.tick(5)
+        self.cerrar()
 
     def cerrar(self):
         pygame.quit()

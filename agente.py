@@ -1,17 +1,6 @@
-# -*- coding: utf-8 -*-
-"""
-Módulo agente.py
-Implementa la clase Agente que simula el movimiento de un individuo dentro del laberinto.
-"""
-
 from typing import List, Tuple
 
 class Agente:
-    """
-    Clase que representa al agente explorador del laberinto.
-    Mantiene su posición actual (fila, columna) y dirección actual (N, E, S, O).
-    """
-    
     DIRECCIONES = ["N", "E", "S", "O"]
     VECTORES = {
         "N": (-1, 0),
@@ -21,9 +10,6 @@ class Agente:
     }
 
     def __init__(self, inicio: Tuple[int, int]):
-        """
-        Inicializa al agente en la posición inicial mirando hacia el Sur (S).
-        """
         if not isinstance(inicio, tuple) or len(inicio) != 2:
             raise ValueError("La posición de inicio debe ser una tupla (fila, columna)")
             
@@ -41,10 +27,6 @@ class Agente:
         self.direcciones_visitadas: List[str] = [self.direccion]
 
     def ejecutar_cromosoma(self, cromosoma: List[str], laberinto) -> List[Tuple[int, int]]:
-        """
-        Procesa la lista de acciones (H, A, M, Q) en el laberinto dado.
-        Retorna y guarda la trayectoria completa en coordenadas (X, Y) de auditoría (1-indexadas).
-        """
         for gen in cromosoma:
             if gen == "H":
                 # Giro horario

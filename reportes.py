@@ -1,19 +1,8 @@
-# -*- coding: utf-8 -*-
-"""
-Módulo reportes.py
-Implementa la visualización de resultados y generación de gráficas usando Matplotlib,
-así como el formateo de trayectorias únicas del mejor individuo para auditoría.
-"""
-
 from typing import List, Tuple, Dict, Any
 import matplotlib.pyplot as plt
 
 def graficar_evolucion(historial_mejor_objetivo: List[float], historial_prop_validas: List[float]) -> None:
-    """
-    Genera y guarda dos gráficos:
-    1. Evolución del mejor objetivo por generación en escala logarítmica.
-    2. Proporción de soluciones válidas por generación.
-    """
+
     generaciones = list(range(len(historial_mejor_objetivo)))
     
     # Gráfico 1: Evolución del mejor objetivo
@@ -66,10 +55,6 @@ def graficar_evolucion(historial_mejor_objetivo: List[float], historial_prop_val
 
 
 def imprimir_mejores_unicos(mejores_unicos: Dict[Tuple[str, ...], Dict[str, Any]]) -> None:
-    """
-    Imprime en consola las trayectorias únicas y detalles de los mejores cromosomas
-    que empatan en el valor óptimo de la función objetivo.
-    """
     if not mejores_unicos:
         print("\n[Reportes] No hay mejores individuos únicos registrados.")
         return
@@ -92,12 +77,12 @@ def imprimir_mejores_unicos(mejores_unicos: Dict[Tuple[str, ...], Dict[str, Any]
         
         # Penalizaciones detalladas
         print(f"Desglose de penalidades:")
-        print(f"  - Pausas intermedias: {res['penalidad_pausas']} pts")
-        print(f"  - Choques:            {res['penalidad_choques']} pts")
-        print(f"  - Bloques de giros:   {res['penalidad_giros_redundantes']} pts")
-        print(f"  - Post-meta activos:  {res['penalidad_acciones_post_meta']} pts")
-        print(f"  - Detención prematura:{res['penalidad_paradas_prematuras']} pts")
-        print(f"  - Invalidez global:   {res['penalidad_invalidez']} pts")
+        print(f"{'  - Pausas intermedias:':<25}{res['penalidad_pausas']:>5} pts")
+        print(f"{'  - Choques:':<25}{res['penalidad_choques']:>5} pts")
+        print(f"{'  - Bloques de giros:':<25}{res['penalidad_giros_redundantes']:>5} pts")
+        print(f"{'  - Post-meta activos:':<25}{res['penalidad_acciones_post_meta']:>5} pts")
+        print(f"{'  - Detención prematura:':<25}{res['penalidad_paradas_prematuras']:>5} pts")
+        print(f"{'  - Invalidez global:':<25}{res['penalidad_invalidez']:>5} pts")
         
         # Trayectoria
         print(f"Trayectoria de auditoría (Coordenadas X=Columna, Y=Fila, 1-indexado):")

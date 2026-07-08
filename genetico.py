@@ -1,35 +1,18 @@
 # -*- coding: utf-8 -*-
-"""
-Módulo genetico.py
-Implementa las clases Individuo y Poblacion, operadores genéticos de cruzamiento,
-mutación, selección por ranking geométrico y elitismo.
-"""
-
 import random
 from typing import List, Tuple, Optional
 from fitness import evaluar_cronograma
 
 class Individuo:
-    """
-    Representa a un individuo en la población con su respectivo cromosoma (lista de acciones).
-    Almacena los resultados de su evaluación en el laberinto.
-    """
-    
     def __init__(self, cromosoma: List[str]):
         self.cromosoma = list(cromosoma)
         self.resultado = {}
 
     def evaluar(self, laberinto) -> None:
-        """
-        Ejecuta el cromosoma del individuo y calcula su fitness y penalizaciones.
-        """
         self.resultado = evaluar_cronograma(self.cromosoma, laberinto)
 
     @classmethod
     def crear_aleatorio(cls, longitud_cromosoma: int) -> 'Individuo':
-        """
-        Crea un individuo con un cromosoma generado aleatoriamente del alfabeto {H, A, M, Q}.
-        """
         alfabeto = ["H", "A", "M", "Q"]
         cromosoma = [random.choice(alfabeto) for _ in range(longitud_cromosoma)]
         return cls(cromosoma)
@@ -45,17 +28,8 @@ def evaluar_individuo_helper(args) -> dict:
 
 
 class Poblacion:
-    """
-    Representa la población de individuos en una generación específica.
-    Permite evaluar, ordenar, seleccionar y reproducir individuos.
-    """
-    
     def __init__(self, tamano_poblacion: int, longitud_cromosoma: int, laberinto):
-        """
-        tamano_poblacion: Tamaño de la población (debe ser impar y >= 3)
-        longitud_cromosoma: Longitud del cromosoma
-        laberinto: Instancia del laberinto para evaluar los cromosomas
-        """
+
         if tamano_poblacion < 3:
             raise ValueError("El tamaño de la población debe ser mayor o igual a 3.")
         if tamano_poblacion % 2 == 0:
@@ -137,9 +111,6 @@ class Poblacion:
 
 
 def cruzar(padre1: Individuo, padre2: Individuo) -> Tuple[Individuo, Individuo]:
-    """
-    Realiza cruzamiento obligatorio de un punto en un corte aleatorio.
-    """
     longitud = len(padre1.cromosoma)
     if longitud < 2:
         return Individuo(list(padre1.cromosoma)), Individuo(list(padre2.cromosoma))
@@ -152,10 +123,6 @@ def cruzar(padre1: Individuo, padre2: Individuo) -> Tuple[Individuo, Individuo]:
 
 
 def mutar_individuo(individuo: Individuo, prob_mutacion: float) -> Individuo:
-    """
-    Aplica mutación independiente por gen con probabilidad prob_mutacion.
-    Si un gen muta, se reemplaza obligatoriamente por una de las otras tres acciones restantes de forma uniforme.
-    """
     alfabeto = {"H", "A", "M", "Q"}
     nuevo_cromosoma = []
     

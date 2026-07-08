@@ -7,13 +7,13 @@ class Laberinto:
     def __init__(self, ruta_csv):
 
         self.matriz = self._cargar_csv(ruta_csv)
+        if not self.matriz or not self.matriz[0]:
+            raise ValueError("El archivo CSV está vacío o corrupto.")
 
         self.filas = len(self.matriz)
         self.columnas = len(self.matriz[0])
-
         self.inicio = None
         self.meta = None
-
         self._validar()
 
     def _cargar_csv(self, ruta_csv):
